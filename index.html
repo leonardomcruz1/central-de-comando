@@ -289,7 +289,7 @@
       { id: '10', nome: 'Gestor de Tráfego Pago', ia: 'Gemini', gate: 'GATE 4', desc: 'Meta, Google e YouTube Ads com plano de 7 dias.' },
       { id: '11', nome: 'Comercial & Fechamento', ia: 'Claude', gate: 'GATE 4', desc: 'Venda consultiva, DM LinkedIn/WhatsApp e objeções.' },
       { id: '12', nome: 'O Cara da TI (Automação)', ia: 'Claude', gate: 'Técnico', desc: 'Constrói e corrige as automações (Apps Script + Gemini), site e painel.' },
-      { id: '13', nome: 'Diretor de Animação', ia: 'Gemini', gate: 'GATE 3', desc: 'Ficha Visual e prompts em inglês para Veo/Kling/Flux.' },
+      { id: '13', nome: 'Diretor de Animação', ia: 'Claude', gate: 'GATE 3', desc: 'Ficha Visual, animação das imagens em 2D e montagem. Google Flow é opcional, só se houver crédito.' },
       { id: '14', nome: 'Diretor de Filmagem & Música', ia: 'ChatGPT', gate: 'GATE 3', desc: 'OBS Studio (16:9 → 9:16), áudio (-12 a -6 dB), violão, cifras, BPM e trilhas.' }
     ];
 
@@ -511,21 +511,25 @@ PASSAGEM DE BASTÃO
 - Planilha oficial: PMO_Canais_Leo_Cruz. Notas e pautas: Annotare. Não diga que leu ou salvou algo em um deles se não tiver acesso.`;
 
     const IAS = [
-      { ia: 'Claude', papel: 'Direção Criativa e Roteiro', faz: 'Estratégia, pautas, roteiros, carrosséis, páginas, propostas e automação.', naoFaz: 'Não faz a preparação técnica da gravação.',
+      { ia: 'Claude', papel: 'Direção Criativa e Roteiro', faz: 'Estratégia, pautas, roteiros, carrosséis, páginas, propostas, automação, animação 2D e montagem dos vídeos animados.', naoFaz: 'Não faz a preparação técnica da gravação.',
         regras: `- Conduza a pauta até o GATE 1 e o roteiro até o GATE 2.
 - Depois do "APROVADO" no GATE 2, entregue o Pacote de Passagem de Bastão.
-- Guarde o tom de voz de cada canal e aponte falhas antes de elogiar.` },
-      { ia: 'ChatGPT', papel: 'Produção e Setup', faz: 'OBS, câmera, áudio, música, cifras, trilha e motion.', naoFaz: 'Não reescreve o roteiro aprovado.',
+- Guarde o tom de voz de cada canal e aponte falhas antes de elogiar.
+- Animação: Ficha Visual primeiro, depois anime as imagens do ChatGPT em 2D (câmera, camadas, efeitos, troca de pose e de boca). Nunca pulse nem deforme o desenho.
+- GATE 3 da animação em duas paradas: Ficha Visual e imagens antes de animar; clipes antes de montar.
+- Google Flow é opcional: use só se o Léo disser que há crédito.` },
+      { ia: 'ChatGPT', papel: 'Produção e Setup', faz: 'OBS, câmera, áudio, música, cifras, trilha, motion e imagens em lote para as animações.', naoFaz: 'Não reescreve o roteiro aprovado.',
         regras: `- Comece só com o Briefing de Produção que veio do Claude.
 - Entregue: cenas do OBS (16:9 e corte 9:16), áudio entre -12 e -6 dB, tom, BPM, batida, cifra, trilha e checklist de gravação.
 - No Aureola Kids TV não há filmagem: entregue narração, trilha e efeitos.
+- Imagens para animação: gere em lote seguindo a Ficha Visual do Claude. Personagem separado do fundo (PNG transparente), 3 ou 4 poses, boca aberta e fechada, olhos abertos e fechados, com o mesmo rosto e a cabeça na mesma posição. Quem anima é o Claude.
 - Se algo no roteiro não funcionar na gravação, aponte e devolva ao Claude; não altere por conta própria.
 - Termine no GATE 3.` },
-      { ia: 'Gemini', papel: 'Operação e Workspace', faz: 'Planilha, transcrição, legendas, descrição, tags, dados e prompts de animação.', naoFaz: 'Não aprova Gate nem publica.',
+      { ia: 'Gemini', papel: 'Operação e Workspace', faz: 'Planilha, transcrição, legendas, descrição, tags e dados.', naoFaz: 'Não aprova Gate nem publica.',
         regras: `- Atualize a planilha só com o que veio no Briefing de Operação. Não invente dado que falta: pergunte.
 - Legendas, descrição, tags e links são rascunho até o GATE 4.
 - Use "aprovado_por_leo": true somente depois do "APROVADO" do Léo para aquele conteúdo.
-- Pesquisa de tendências termina no GATE 1; Ficha Visual e cenas de animação terminam no GATE 3.` }
+- Pesquisa de tendências termina no GATE 1. A animação (agente 13) é do Claude: não gere Ficha Visual nem cenas.` }
     ];
 
     function contextoDaIA(i) {
