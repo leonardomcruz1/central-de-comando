@@ -26,7 +26,7 @@
           Central de Comando <span class="text-amber-400">Léo Cruz</span>
         </h1>
         <p class="text-xs sm:text-sm text-slate-400">
-          PMO Mestre: <strong class="text-slate-200">leonardomcruz@pensandoagilidade.com.br</strong> • 14 Agentes + 3 IAs • Notas: <strong class="text-slate-200">Annotare</strong>
+          PMO Mestre: <strong class="text-slate-200">leonardomcruz@pensandoagilidade.com.br</strong> • 14 Agentes + 3 IAs • Ideias e pautas: <strong class="text-slate-200">planilha PMO</strong>
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -48,7 +48,7 @@
         1. Kanban &amp; Gráficos
       </button>
       <button onclick="abrirAba('canais')" id="btn-canais" class="tab-btn border border-transparent text-slate-400 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition cursor-pointer">
-        2. Visão dos Canais &amp; Annotare
+        2. Visão dos Canais &amp; Rascunho
       </button>
       <button onclick="abrirAba('agentes')" id="btn-agentes" class="tab-btn border border-transparent text-slate-400 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition cursor-pointer">
         3. 14 Agentes + 3 IAs
@@ -151,10 +151,10 @@
       <!-- Bloco Annotare -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-base font-bold text-white">Central de Notas — Annotare</h3>
-          <span class="text-xs text-slate-400">Salvo automaticamente no navegador</span>
+          <h3 class="text-base font-bold text-white">Rascunho rápido</h3>
+          <span class="text-xs text-slate-400">Só neste navegador. Para valer, a ideia vai para a planilha.</span>
         </div>
-        <textarea id="annotare-notas" oninput="salvarNotas()" rows="4" placeholder="Anote ideias rápidas, pautas da semana ou links para levar ao Diretor..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
+        <textarea id="annotare-notas" oninput="salvarNotas()" rows="4" placeholder="Rascunhe aqui e leve a ideia ao Claude, que confere se é repetida e registra na planilha..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
       </div>
     </section>
 
@@ -279,7 +279,7 @@
     const AGENTES = [
       { id: '01', nome: 'Diretor (Orquestrador)', ia: 'Claude', gate: 'Geral', desc: 'Identifica projeto, objetivo, monta a esteira e gera handoffs.' },
       { id: '02', nome: 'Estrategista', ia: 'Claude', gate: 'GATE 1', desc: 'Equilibra funil Topo/Meio/Fundo e calendário orgânico.' },
-      { id: '03', nome: 'Espião (Tendências)', ia: 'Gemini', gate: 'GATE 1', desc: 'Inteligência competitiva, títulos CTR e ganchos 0–3s.' },
+      { id: '03', nome: 'Espião (Tendências)', ia: 'Gemini', gate: 'GATE 1', desc: 'Inteligência competitiva, títulos CTR e ganchos 0–3s. Registra cada achado na planilha.' },
       { id: '04', nome: 'Copywriter & Roteirista', ia: 'Claude', gate: 'GATE 2', desc: 'Roteiros completos, títulos, thumb e descrição SEO.' },
       { id: '05', nome: 'Social Media & JSON', ia: 'Gemini', gate: 'GATE 4', desc: 'Legendas, descrição, tags e JSON, sempre a partir do roteiro aprovado.' },
       { id: '06', nome: 'Designer de Carrossel', ia: 'Claude', gate: 'GATE 3', desc: 'Estrutura slides de retenção fáceis de montar no Canva.' },
@@ -508,7 +508,8 @@ PASSAGEM DE BASTÃO
 - O pacote sai do Claude depois do GATE 2, com: resumo de direção, roteiro final, briefing do ChatGPT e briefing do Gemini.
 - As IAs não conversam entre si: o Léo leva o texto de uma para a outra. Entregue sempre um texto completo, pronto para colar.
 - Status: "Aprovado para Gravação"; no Aureola Kids TV, "Aprovado para Animação".
-- Planilha oficial: PMO_Canais_Leo_Cruz. Notas e pautas: Annotare. Não diga que leu ou salvou algo em um deles se não tiver acesso.`;
+- Planilha oficial: PMO_Canais_Leo_Cruz. Toda ideia ou pauta é registrada na aba Roteiros, com status backlog, depois de conferir se já não existe. O Léo passa as ideias dele ao Claude.
+- Não diga que leu ou gravou algo na planilha se não tiver acesso.`;
 
     const IAS = [
       { ia: 'Claude', papel: 'Direção Criativa e Roteiro', faz: 'Estratégia, pautas, roteiros, carrosséis, páginas, propostas, automação, animação 2D e montagem dos vídeos animados.', naoFaz: 'Não faz a preparação técnica da gravação.',
@@ -526,9 +527,11 @@ PASSAGEM DE BASTÃO
 - Se algo no roteiro não funcionar na gravação, aponte e devolva ao Claude; não altere por conta própria.
 - Termine no GATE 3.` },
       { ia: 'Gemini', papel: 'Operação e Workspace', faz: 'Planilha, transcrição, legendas, descrição, tags e dados.', naoFaz: 'Não aprova Gate nem publica.',
-        regras: `- Atualize a planilha só com o que veio no Briefing de Operação. Não invente dado que falta: pergunte.
+        regras: `- Atualize a planilha só com o que veio no Briefing de Operação ou da sua espionagem (agente 03). Não invente dado que falta: pergunte.
 - Legendas, descrição, tags e links são rascunho até o GATE 4.
 - Use "aprovado_por_leo": true somente depois do "APROVADO" do Léo para aquele conteúdo.
+- Espionagem (agente 03): cada achado vira uma linha na aba Roteiros, uma ideia por linha: id vazio, projeto, tema, titulo, formato (YouTube Longo, Shorts / Reels ou Carrossel), status backlog, gancho e, em roteiro, "Referência:" com canal e link do vídeo observado. Antes, confira se a ideia já existe e nunca altere linhas que já estão lá.
+- Se não conseguir gravar na planilha, avise e entregue as linhas em tabela, nessa ordem de colunas, prontas para colar. Nunca diga que registrou sem ter gravado.
 - Pesquisa de tendências termina no GATE 1. A animação (agente 13) é do Claude: não gere Ficha Visual nem cenas.` }
     ];
 
