@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Central de Comando v2 — Léo Cruz (PMO, Kanban, 13 Agentes & 3 IAs)</title>
+  <title>Central de Comando — Léo Cruz (PMO, Kanban, 14 Agentes & 3 IAs)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,15 +26,18 @@
           Central de Comando <span class="text-amber-400">Léo Cruz</span>
         </h1>
         <p class="text-xs sm:text-sm text-slate-400">
-          PMO Mestre: <strong class="text-slate-200">leonardomcruz@pensandoagilidade.com.br</strong> • 13 Agentes + 3 IAs • Notas: <strong class="text-slate-200">Annotare</strong>
+          PMO Mestre: <strong class="text-slate-200">leonardomcruz@pensandoagilidade.com.br</strong> • 14 Agentes + 3 IAs • Notas: <strong class="text-slate-200">Annotare</strong>
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <button onclick="sincronizarComSheets(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition cursor-pointer">
+          Sincronizar Sheets
+        </button>
         <button onclick="abrirModalRoteiro()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
           + Novo Roteiro
         </button>
         <button onclick="exportarJSONCompleto()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition cursor-pointer">
-          Exportar JSON (IAs / n8n)
+          Exportar JSON (IAs)
         </button>
       </div>
     </div>
@@ -48,7 +51,7 @@
         2. Visão dos Canais &amp; Annotare
       </button>
       <button onclick="abrirAba('agentes')" id="btn-agentes" class="tab-btn border border-transparent text-slate-400 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition cursor-pointer">
-        3. 13 Agentes + 3 IAs
+        3. 14 Agentes + 3 IAs
       </button>
       <button onclick="abrirAba('amazon')" id="btn-amazon" class="tab-btn border border-transparent text-slate-400 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition cursor-pointer">
         4. Vitrine Amazon Associados
@@ -151,24 +154,25 @@
           <h3 class="text-base font-bold text-white">Central de Notas — Annotare</h3>
           <span class="text-xs text-slate-400">Salvo automaticamente no navegador</span>
         </div>
-        <textarea id="annotare-notas" oninput="salvarNotas()" rows="4" placeholder="Anote ideias rápidas, pautas da semana ou links para enviar ao fluxo do n8n..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
+        <textarea id="annotare-notas" oninput="salvarNotas()" rows="4" placeholder="Anote ideias rápidas, pautas da semana ou links para levar ao Diretor..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
       </div>
     </section>
 
-    <!-- ABA 3: 13 AGENTES -->
+    <!-- ABA 3: 14 AGENTES -->
     <section id="aba-agentes" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl font-bold text-white">Time de 13 Agentes + 3 IAs</h2>
-          <p class="text-sm text-slate-400">Cada agente alocado na IA com maior força para a tarefa.</p>
+          <h2 class="text-xl font-bold text-white">Time de 14 Agentes + 3 IAs</h2>
+          <p class="text-sm text-slate-400">Claude dirige e escreve, ChatGPT prepara a gravação, Gemini opera e organiza. Só o Léo aprova os Gates.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="filtrarAgentes('TODOS')" class="filtro-ia bg-amber-500 text-slate-950 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Todos (13)</button>
+          <button onclick="filtrarAgentes('TODOS')" class="filtro-ia bg-amber-500 text-slate-950 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Todos (14)</button>
           <button onclick="filtrarAgentes('Gemini')" class="filtro-ia bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Gemini</button>
           <button onclick="filtrarAgentes('Claude')" class="filtro-ia bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Claude</button>
           <button onclick="filtrarAgentes('ChatGPT')" class="filtro-ia bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">ChatGPT</button>
         </div>
       </div>
+      <div id="grid-ias" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
       <div id="grid-agentes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -259,30 +263,34 @@
   <div id="toast" class="hidden fixed bottom-5 right-5 bg-emerald-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg z-50"></div>
 
   <script>
+    // Sincronização DESLIGADA. Se ligada, substitui todos os cards locais pelos da planilha. A página é pública: não cole aqui URL que exponha pautas.
+    const WEBHOOK_KANBAN_URL = '';
+
     const COLUNAS = [
-      { id: 'backlog', nome: 'Backlog / Ideias', sub: 'Agentes 02 & 03' },
+      { id: 'backlog', nome: 'Backlog / Ideias', sub: 'Ag. 02 (Claude) e 03 (Gemini)' },
       { id: 'gate1', nome: 'GATE 1: Ângulo', sub: 'Aprovação Léo' },
       { id: 'roteiro', nome: 'Em Roteiro', sub: 'Agente 04 (Claude)' },
       { id: 'gate2', nome: 'GATE 2: Roteiro', sub: 'Aprovação Obrig.' },
-      { id: 'producao', nome: 'Produção / Edição', sub: 'Ag. 06, 07, 08, 13' },
-      { id: 'gate34', nome: 'GATE 3 & 4: Final', sub: 'Visual & JSON' },
-      { id: 'agendado', nome: 'Agendado / No Ar', sub: 'Agente 05 / n8n' }
+      { id: 'producao', nome: 'Produção / Edição', sub: 'Ag. 06, 07, 08, 13, 14' },
+      { id: 'gate34', nome: 'GATE 3 & 4: Final', sub: 'Visual, Som & JSON' },
+      { id: 'agendado', nome: 'Agendado / No Ar', sub: 'Agente 05 (Gemini)' }
     ];
 
     const AGENTES = [
-      { id: '01', nome: 'Diretor (Orquestrador)', ia: 'Gemini', gate: 'Geral', desc: 'Identifica projeto, objetivo, monta a esteira e gera handoffs.' },
-      { id: '02', nome: 'Estrategista', ia: 'ChatGPT', gate: 'GATE 1', desc: 'Equilibra funil Topo/Meio/Fundo e calendário orgânico.' },
+      { id: '01', nome: 'Diretor (Orquestrador)', ia: 'Claude', gate: 'Geral', desc: 'Identifica projeto, objetivo, monta a esteira e gera handoffs.' },
+      { id: '02', nome: 'Estrategista', ia: 'Claude', gate: 'GATE 1', desc: 'Equilibra funil Topo/Meio/Fundo e calendário orgânico.' },
       { id: '03', nome: 'Espião (Tendências)', ia: 'Gemini', gate: 'GATE 1', desc: 'Inteligência competitiva, títulos CTR e ganchos 0–3s.' },
       { id: '04', nome: 'Copywriter & Roteirista', ia: 'Claude', gate: 'GATE 2', desc: 'Roteiros completos, títulos, thumb e descrição SEO.' },
-      { id: '05', nome: 'Social Media & JSON', ia: 'ChatGPT', gate: 'GATE 4', desc: 'Adapta posts e gera JSON bruto para n8n/Make.' },
+      { id: '05', nome: 'Social Media & JSON', ia: 'Gemini', gate: 'GATE 4', desc: 'Legendas, descrição, tags e JSON, sempre a partir do roteiro aprovado.' },
       { id: '06', nome: 'Designer de Carrossel', ia: 'Claude', gate: 'GATE 3', desc: 'Estrutura slides de retenção fáceis de montar no Canva.' },
-      { id: '07', nome: 'Editor, Legendas & Cifras', ia: 'Gemini', gate: 'Pós-G2', desc: 'Mapas de corte, .SRT (32 chars/linha) e cifras.' },
+      { id: '07', nome: 'Editor, Legendas & Cifras', ia: 'Gemini', gate: 'Pós-G2', desc: 'Transcrição, mapas de corte, .SRT (32 chars/linha) e marcação de acordes.' },
       { id: '08', nome: 'Motion Designer', ia: 'ChatGPT', gate: 'Pós-G2', desc: 'Intros, lower thirds, tipografia cinética e overlays.' },
       { id: '09', nome: 'Designer de Página (UI/UX)', ia: 'Claude', gate: 'GATE 3', desc: 'Wireframes e landing pages HTML5 + Tailwind CSS.' },
-      { id: '10', nome: 'Gestor de Tráfego Pago', ia: 'ChatGPT', gate: 'GATE 4', desc: 'Meta, Google e YouTube Ads com plano de 7 dias.' },
-      { id: '11', nome: 'Comercial & Fechamento', ia: 'ChatGPT', gate: 'GATE 4', desc: 'Venda consultiva, DM LinkedIn/WhatsApp e objeções.' },
-      { id: '12', nome: 'O Cara da TI (n8n/MCP)', ia: 'Claude', gate: 'Técnico', desc: 'Automações n8n, webhooks, APIs e Annotare.' },
-      { id: '13', nome: 'Diretor de Animação', ia: 'Gemini', gate: 'GATE 3', desc: 'Ficha Visual e prompts em inglês para Veo/Kling/Flux.' }
+      { id: '10', nome: 'Gestor de Tráfego Pago', ia: 'Gemini', gate: 'GATE 4', desc: 'Meta, Google e YouTube Ads com plano de 7 dias.' },
+      { id: '11', nome: 'Comercial & Fechamento', ia: 'Claude', gate: 'GATE 4', desc: 'Venda consultiva, DM LinkedIn/WhatsApp e objeções.' },
+      { id: '12', nome: 'O Cara da TI (Automação)', ia: 'Claude', gate: 'Técnico', desc: 'Constrói e corrige as automações (Apps Script + Gemini), site e painel.' },
+      { id: '13', nome: 'Diretor de Animação', ia: 'Gemini', gate: 'GATE 3', desc: 'Ficha Visual e prompts em inglês para Veo/Kling/Flux.' },
+      { id: '14', nome: 'Diretor de Filmagem & Música', ia: 'ChatGPT', gate: 'GATE 3', desc: 'OBS Studio (16:9 → 9:16), áudio (-12 a -6 dB), violão, cifras, BPM e trilhas.' }
     ];
 
     const KANBAN_KEY = 'kanban_leo_cruz_v2';
@@ -296,7 +304,7 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2200);
+      setTimeout(() => t.classList.add('hidden'), 2400);
     }
 
     function abrirAba(nome) {
@@ -336,6 +344,34 @@
       localStorage.setItem(KANBAN_KEY, JSON.stringify(lista));
     }
 
+    async function sincronizarComSheets(manual = false) {
+      if (!WEBHOOK_KANBAN_URL.startsWith('http')) {
+        if (manual) mostrarToast('Sincronização com a planilha ainda não está ligada.');
+        return;
+      }
+      try {
+        const resp = await fetch(WEBHOOK_KANBAN_URL);
+        const dados = await resp.json();
+        if (Array.isArray(dados) && dados.length > 0) {
+          const mapeados = dados.map((row, idx) => ({
+            id: row.id || (idx + 1),
+            titulo: row.titulo || row.tema || 'Sem título',
+            canal: row.projeto || row.canal || 'Pensando Agilidade',
+            formato: row.formato || 'YouTube Longo',
+            status: row.status || 'backlog'
+          }));
+          salvarRoteirosLS(mapeados);
+          renderizarKanban();
+          mostrarToast('Kanban sincronizado com Google Sheets!');
+        } else if (manual) {
+          mostrarToast('Planilha retornou vazia.');
+        }
+      } catch (err) {
+        console.warn('Usando cache local:', err);
+        if (manual) mostrarToast('Erro ao sincronizar — usando dados locais.');
+      }
+    }
+
     function filtrarKanban(canal) {
       filtroAtual = canal;
       document.querySelectorAll('.fk-btn').forEach(b => {
@@ -350,7 +386,6 @@
       const todos = carregarRoteiros();
       const visiveis = filtroAtual === 'TODOS' ? todos : todos.filter(r => r.canal === filtroAtual);
 
-      // KPIs
       const emGate = visiveis.filter(r => ['gate1', 'gate2', 'gate34'].includes(r.status)).length;
       const agendados = visiveis.filter(r => r.status === 'agendado').length;
       document.getElementById('kpi-resumo').innerHTML = `
@@ -359,7 +394,6 @@
         <span class="bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg text-emerald-400">Agendados: <strong>${agendados}</strong></span>
       `;
 
-      // Board
       const board = document.getElementById('kanban-board');
       board.innerHTML = COLUNAS.map(col => {
         const cards = visiveis.filter(r => r.status === col.id);
@@ -460,6 +494,71 @@
       mostrarToast('Roteiro removido.');
     }
 
+    const CONTEXTO_BASE = `Você faz parte do ecossistema de conteúdo do Léo Cruz: 14 agentes divididos entre 3 IAs.
+
+CANAIS
+- Pensando Agilidade (@pensandoagilidade): gestão de projetos, Scrum, Kanban, PMP e IA na gestão. Slogan: "Estratégia que vira entrega."
+- Servir no Espírito (@leonardomcruz): música católica, violão, cifras e formação de músicos, animadores e pregadores da RCC.
+- Aureola Kids TV (@aureolakidstv): histórias animadas de santos para crianças.
+
+GATES (só o Léo aprova; um "APROVADO" vale só para o Gate em aberto)
+- GATE 1: ideia e ângulo. GATE 2: roteiro final. GATE 3: visual, cenas e plano de filmagem. GATE 4: publicação, tráfego e vendas.
+
+PASSAGEM DE BASTÃO
+- O pacote sai do Claude depois do GATE 2, com: resumo de direção, roteiro final, briefing do ChatGPT e briefing do Gemini.
+- As IAs não conversam entre si: o Léo leva o texto de uma para a outra. Entregue sempre um texto completo, pronto para colar.
+- Status: "Aprovado para Gravação"; no Aureola Kids TV, "Aprovado para Animação".
+- Planilha oficial: PMO_Canais_Leo_Cruz. Notas e pautas: Annotare. Não diga que leu ou salvou algo em um deles se não tiver acesso.`;
+
+    const IAS = [
+      { ia: 'Claude', papel: 'Direção Criativa e Roteiro', faz: 'Estratégia, pautas, roteiros, carrosséis, páginas, propostas e automação.', naoFaz: 'Não faz a preparação técnica da gravação.',
+        regras: `- Conduza a pauta até o GATE 1 e o roteiro até o GATE 2.
+- Depois do "APROVADO" no GATE 2, entregue o Pacote de Passagem de Bastão.
+- Guarde o tom de voz de cada canal e aponte falhas antes de elogiar.` },
+      { ia: 'ChatGPT', papel: 'Produção e Setup', faz: 'OBS, câmera, áudio, música, cifras, trilha e motion.', naoFaz: 'Não reescreve o roteiro aprovado.',
+        regras: `- Comece só com o Briefing de Produção que veio do Claude.
+- Entregue: cenas do OBS (16:9 e corte 9:16), áudio entre -12 e -6 dB, tom, BPM, batida, cifra, trilha e checklist de gravação.
+- No Aureola Kids TV não há filmagem: entregue narração, trilha e efeitos.
+- Se algo no roteiro não funcionar na gravação, aponte e devolva ao Claude; não altere por conta própria.
+- Termine no GATE 3.` },
+      { ia: 'Gemini', papel: 'Operação e Workspace', faz: 'Planilha, transcrição, legendas, descrição, tags, dados e prompts de animação.', naoFaz: 'Não aprova Gate nem publica.',
+        regras: `- Atualize a planilha só com o que veio no Briefing de Operação. Não invente dado que falta: pergunte.
+- Legendas, descrição, tags e links são rascunho até o GATE 4.
+- Use "aprovado_por_leo": true somente depois do "APROVADO" do Léo para aquele conteúdo.
+- Pesquisa de tendências termina no GATE 1; Ficha Visual e cenas de animação terminam no GATE 3.` }
+    ];
+
+    function contextoDaIA(i) {
+      const x = IAS[i];
+      const ags = AGENTES.filter(a => a.ia === x.ia).map(a => `- ${a.id} ${a.nome} (${a.gate}): ${a.desc}`).join('\n');
+      const outros = IAS.filter(y => y !== x).map(y => `- ${y.ia}: ${y.papel}. ${y.faz}`).join('\n');
+      return `${CONTEXTO_BASE}\n\nSEU PAPEL: ${x.papel} (${x.ia})\n${x.faz}\n${x.naoFaz}\n\nSEUS AGENTES\n${ags}\n\nREGRAS\n${x.regras}\n\nAS OUTRAS IAs\n${outros}`;
+    }
+
+    async function copiarContexto(i) {
+      try {
+        await navigator.clipboard.writeText(contextoDaIA(i));
+        mostrarToast('Contexto do ' + IAS[i].ia + ' copiado!');
+      } catch (e) {
+        mostrarToast('Não foi possível copiar neste navegador.');
+      }
+    }
+
+    function renderizarIAs() {
+      document.getElementById('grid-ias').innerHTML = IAS.map((x, i) => `
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ${corIA(x.ia)}">${x.ia}</span>
+            <h3 class="text-white font-bold mt-2">${x.papel}</h3>
+            <p class="text-sm text-slate-300 mt-1">${x.faz}</p>
+            <p class="text-sm text-slate-400 mt-1">${x.naoFaz}</p>
+            <p class="text-xs text-slate-400 mt-2">Agentes: ${AGENTES.filter(a => a.ia === x.ia).map(a => a.id).join(', ')}</p>
+          </div>
+          <button onclick="copiarContexto(${i})" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold py-2 rounded-lg cursor-pointer">Copiar contexto do ${x.ia}</button>
+        </div>
+      `).join('');
+    }
+
     function filtrarAgentes(filtro) {
       const lista = filtro === 'TODOS' ? AGENTES : AGENTES.filter(a => a.ia === filtro);
       document.getElementById('grid-agentes').innerHTML = lista.map(a => `
@@ -535,6 +634,7 @@
         notas_annotare: localStorage.getItem(NOTAS_KEY) || '',
         kanban_roteiros: carregarRoteiros(),
         agentes: AGENTES,
+        papeis_ias: IAS.map(({ ia, papel, faz, naoFaz }) => ({ ia, papel, faz, naoFaz })),
         amazon_associados: carregarProdutos()
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -542,14 +642,16 @@
       a.href = URL.createObjectURL(blob);
       a.download = 'central-leo-cruz-dados.json';
       a.click();
-      mostrarToast('JSON exportado para uso nas IAs/n8n!');
+      mostrarToast('JSON exportado para uso nas IAs!');
     }
 
     // Init
     document.getElementById('annotare-notas').value = localStorage.getItem(NOTAS_KEY) || '';
     renderizarKanban();
+    renderizarIAs();
     filtrarAgentes('TODOS');
     renderizarProdutos();
+    sincronizarComSheets(false);
   </script>
 </body>
 </html>
