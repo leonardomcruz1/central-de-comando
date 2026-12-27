@@ -1,0 +1,483 @@
+{
+  "name": "Ecossistema 13 Agentes + 3 IAs (PMO leonardomcruz@pensandoagilidade.com.br)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "n1",
+      "name": "Gatilho Manual / Teste",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        160,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "projeto",
+              "value": "Pensando Agilidade",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "tema",
+              "value": "Kanban vs Scrum na pratica",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "formato",
+              "value": "YouTube Longo (10 min)",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "pmo_email",
+              "value": "leonardomcruz@pensandoagilidade.com.br",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n2",
+      "name": "Entrada (Projeto & Tema)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        380,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=AGENTE 01 (Diretor) + AGENTE 03 (Espiao): Analise o projeto '{{ $json.projeto }}', tema '{{ $json.tema }}', formato '{{ $json.formato }}'. Entregue 3 opcoes de angulo/titulo (CTR) e ganchos 0-3s.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Voce e o Agente 01 (Diretor) e Agente 03 (Espiao) do ecossistema de Leo Cruz."
+            }
+          ]
+        }
+      },
+      "id": "n3",
+      "name": "Gemini - Ag 01 & 03 (Diretor/Espiao)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        620,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "n3m",
+      "name": "Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        620,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Entrada (Projeto & Tema)').item.json.pmo_email }}",
+        "subject": "=GATE 1 (Aprovacao de Ideia) - {{ $('Entrada (Projeto & Tema)').item.json.projeto }}",
+        "message": "=Escolha o angulo/titulo para avancar para o Roteiro (Agente 04):\n\n{{ $json.text }}",
+        "options": {}
+      },
+      "id": "n4",
+      "name": "GATE 1 - Aprovacao Humana (Email)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=AGENTE 04 (Copywriter & Roteirista): Escreva o roteiro completo para {{ $('Entrada (Projeto & Tema)').item.json.projeto }} sobre '{{ $('Entrada (Projeto & Tema)').item.json.tema }}', com gancho nos primeiros 5s, marcacoes de tela/cena e 3 titulos + thumb.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Voce e o Agente 04 (Copywriter & Roteirista) de Leo Cruz."
+            }
+          ]
+        }
+      },
+      "id": "n5",
+      "name": "Claude - Ag 04 (Roteirista)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1140,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "model": "claude-3-5-sonnet-20241022",
+        "options": {
+          "temperature": 0.7
+        }
+      },
+      "id": "n5m",
+      "name": "Anthropic Claude",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Entrada (Projeto & Tema)').item.json.pmo_email }}",
+        "subject": "=GATE 2 (Aprovacao de Roteiro) - {{ $('Entrada (Projeto & Tema)').item.json.projeto }}",
+        "message": "=Revise tom de voz, precisao e CTA antes de gerar JSON/agendamento:\n\n{{ $json.text }}",
+        "options": {}
+      },
+      "id": "n6",
+      "name": "GATE 2 - Aprovacao Roteiro (Email)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1400,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=AGENTE 05 (Social Media & JSON): Com base no roteiro aprovado, retorne EXCLUSIVAMENTE JSON valido com: projeto, data_agendamento, plataformas, formato, titulo, legenda, hashtags (3 a 5), cta, aprovado_por_leo: true.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Voce e o Agente 05 (Social Media & JSON) de Leo Cruz. Retorne apenas JSON puro."
+            }
+          ]
+        }
+      },
+      "id": "n7",
+      "name": "ChatGPT - Ag 05 (Social JSON)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1660,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "n7m",
+      "name": "OpenAI ChatGPT",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Entrada (Projeto & Tema)').item.json.projeto }}",
+                    "rightValue": "Pensando Agilidade",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Entrada (Projeto & Tema)').item.json.projeto }}",
+                    "rightValue": "Servir no Espírito",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Entrada (Projeto & Tema)').item.json.projeto }}",
+                    "rightValue": "Aureola Kids TV",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n8",
+      "name": "Switch - Roteamento 3 Contas",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1920,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ID_PLANILHA_MESTRE_PENSANDO_AGILIDADE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Roteiros"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        }
+      },
+      "id": "n9a",
+      "name": "Sheets - Pensando Agilidade",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2200,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ID_PLANILHA_MESTRE_PENSANDO_AGILIDADE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Roteiros"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        }
+      },
+      "id": "n9b",
+      "name": "Sheets - Servir no Espirito",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2200,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ID_PLANILHA_MESTRE_PENSANDO_AGILIDADE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Roteiros"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        }
+      },
+      "id": "n9c",
+      "name": "Sheets - Aureola Kids TV",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2200,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "Gatilho Manual / Teste": {
+      "main": [
+        [
+          {
+            "node": "Entrada (Projeto & Tema)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrada (Projeto & Tema)": {
+      "main": [
+        [
+          {
+            "node": "Gemini - Ag 01 & 03 (Diretor/Espiao)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Gemini - Ag 01 & 03 (Diretor/Espiao)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Ag 01 & 03 (Diretor/Espiao)": {
+      "main": [
+        [
+          {
+            "node": "GATE 1 - Aprovacao Humana (Email)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GATE 1 - Aprovacao Humana (Email)": {
+      "main": [
+        [
+          {
+            "node": "Claude - Ag 04 (Roteirista)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Claude": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Claude - Ag 04 (Roteirista)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude - Ag 04 (Roteirista)": {
+      "main": [
+        [
+          {
+            "node": "GATE 2 - Aprovacao Roteiro (Email)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GATE 2 - Aprovacao Roteiro (Email)": {
+      "main": [
+        [
+          {
+            "node": "ChatGPT - Ag 05 (Social JSON)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI ChatGPT": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ChatGPT - Ag 05 (Social JSON)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ChatGPT - Ag 05 (Social JSON)": {
+      "main": [
+        [
+          {
+            "node": "Switch - Roteamento 3 Contas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch - Roteamento 3 Contas": {
+      "main": [
+        [
+          {
+            "node": "Sheets - Pensando Agilidade",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets - Servir no Espirito",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets - Aureola Kids TV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
