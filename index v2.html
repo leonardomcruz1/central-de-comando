@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central de Comando — Léo Cruz (PMO, Kanban, 14 Agentes & 3 IAs)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .tab-btn.active { background-color: rgb(245 158 11 / 0.15); color: #fbbf24; border-color: rgb(245 158 11 / 0.4); }
+    .kanban-col.drag-over { border-color: #f59e0b; background-color: rgb(245 158 11 / 0.06); }
+    .kanban-card { cursor: grab; }
+    .kanban-card:active { cursor: grabbing; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+          Central de Comando <span class="text-amber-400">Léo Cruz</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400">
+          PMO Mestre: <strong class="text-slate-200">leonardomcruz@pensandoagilidade.com.br</strong> • 14 Agentes + 3 IAs • Notas: <strong class="text-slate-200">Annotare</strong>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="sincronizarComSheets(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition cursor-pointer">
+          Sincronizar Sheets
+        </button>
+        <button onclick="abrirModalRoteiro()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+          + Novo Roteiro
+        </button>
+        <button onclick="exportarJSONCompleto()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition cursor-pointer">
+          Exportar JSON (IAs / n8n)
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex flex-wrap gap-2">
+      <button onclick="abrirAba('kanban')" id="btn-kanban" class="tab-btn active border border-transparent text-slate-400 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+        1. Kanban &amp; Gráficos
+      </button>
+      <button onclick="abrirAba('canais')" id="btn-canais" class="tab-btn border border-transparent text-slate-400 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+        2. Visão dos Canais &amp; Annotare
+      </button>
+      <button onclick="abrirAba('agentes')" id="btn-agentes" class="tab-btn border border-transparent text-slate-400 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+        3. 14 Agentes + 3 IAs
+      </button>
+      <button onclick="abrirAba('amazon')" id="btn-amazon" class="tab-btn border border-transparent text-slate-400 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg transition cursor-pointer">
+        4. Vitrine Amazon Associados
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- ABA 1: KANBAN & GRÁFICOS -->
+    <section id="aba-kanban" class="space-y-6">
+      <!-- KPIs + Filtros -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400 font-medium mr-1">Filtrar Projeto:</span>
+          <button onclick="filtrarKanban('TODOS')" id="fk-TODOS" class="fk-btn bg-amber-500 text-slate-950 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Todos</button>
+          <button onclick="filtrarKanban('Pensando Agilidade')" id="fk-Pensando Agilidade" class="fk-btn bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Pensando Agilidade</button>
+          <button onclick="filtrarKanban('Servir no Espírito')" id="fk-Servir no Espírito" class="fk-btn bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Servir no Espírito</button>
+          <button onclick="filtrarKanban('Aureola Kids TV')" id="fk-Aureola Kids TV" class="fk-btn bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Aureola Kids TV</button>
+        </div>
+        <div id="kpi-resumo" class="flex flex-wrap gap-3 text-xs"></div>
+      </div>
+
+      <!-- Gráficos -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-2">Distribuição por Estágio (Gates)</h3>
+          <div class="h-48 relative"><canvas id="chartStatus"></canvas></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-2">Volume de Roteiros por Canal</h3>
+          <div class="h-48 relative"><canvas id="chartCanal"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Quadro Kanban (Arrastar e Soltar) -->
+      <div class="overflow-x-auto pb-2">
+        <div id="kanban-board" class="grid grid-cols-7 gap-3 min-w-[1260px]"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: CANAIS & ANNOTARE -->
+    <section id="aba-canais" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-400">Consultoria &amp; B2B</span>
+              <span class="text-xs text-slate-400">@pensandoagilidade</span>
+            </div>
+            <h2 class="text-lg font-bold text-white">Pensando Agilidade</h2>
+            <p class="text-xs text-amber-400 font-medium mt-0.5">"Estratégia que vira entrega."</p>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">
+              Gestão de projetos, Scrum, Kanban, agilidade, PMP, IA na gestão, cursos, livros, consultoria e palestras.
+            </p>
+          </div>
+          <div class="mt-4 pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-1">
+            <p><strong class="text-slate-200">Site:</strong> pensandoagilidade.com.br</p>
+            <p><strong class="text-slate-200">Redes:</strong> YouTube, LinkedIn (+15k), Instagram, TikTok</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-400">Música &amp; RCC</span>
+              <span class="text-xs text-slate-400">@leonardomcruz</span>
+            </div>
+            <h2 class="text-lg font-bold text-white">Servir no Espírito</h2>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">
+              Música católica, louvor, violão, cifras e formação de músicos, animadores e pregadores da RCC — acolhedor, espiritual e didático.
+            </p>
+          </div>
+          <div class="mt-4 pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-1">
+            <p><strong class="text-slate-200">Setup:</strong> OBS Studio (-12 dB a -6 dB, sync 50–150 ms)</p>
+            <p><strong class="text-slate-200">Foco:</strong> Cifras, aulas de violão e louvor</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400">Infantil Católico</span>
+              <span class="text-xs text-slate-400">@aureolakidstv</span>
+            </div>
+            <h2 class="text-lg font-bold text-white">Aureola Kids TV</h2>
+            <p class="text-sm text-slate-300 mt-3 leading-relaxed">
+              Histórias animadas de santos para crianças, formação católica infantil e conteúdo para pais — lúdico, afetuoso e playlists recorrentes.
+            </p>
+          </div>
+          <div class="mt-4 pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-1">
+            <p><strong class="text-slate-200">Animação:</strong> Clipes de 4–8s (16:9 e 9:16)</p>
+            <p><strong class="text-slate-200">Foco:</strong> Aprovação dos pais e retenção infantil</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloco Annotare -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-white">Central de Notas — Annotare</h3>
+          <span class="text-xs text-slate-400">Salvo automaticamente no navegador</span>
+        </div>
+        <textarea id="annotare-notas" oninput="salvarNotas()" rows="4" placeholder="Anote ideias rápidas, pautas da semana ou links para enviar ao fluxo do n8n..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
+      </div>
+    </section>
+
+    <!-- ABA 3: 14 AGENTES -->
+    <section id="aba-agentes" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-white">Time de 14 Agentes + 3 IAs</h2>
+          <p class="text-sm text-slate-400">Cada agente alocado na IA com maior força para a tarefa.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="filtrarAgentes('TODOS')" class="filtro-ia bg-amber-500 text-slate-950 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Todos (14)</button>
+          <button onclick="filtrarAgentes('Gemini')" class="filtro-ia bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Gemini</button>
+          <button onclick="filtrarAgentes('Claude')" class="filtro-ia bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Claude</button>
+          <button onclick="filtrarAgentes('ChatGPT')" class="filtro-ia bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">ChatGPT</button>
+        </div>
+      </div>
+      <div id="grid-agentes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ABA 4: AMAZON ASSOCIADOS -->
+    <section id="aba-amazon" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-white">Vitrine Amazon Influenciadores</h2>
+          <p class="text-sm text-slate-400">Adicione seus links com tag de associado e copie rápido para descrições e comentários fixados.</p>
+        </div>
+        <button onclick="abrirModalProduto()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm px-4 py-2 rounded-lg transition cursor-pointer">
+          + Adicionar Produto
+        </button>
+      </div>
+      <div id="lista-amazon" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- Modal Novo Roteiro (Kanban) -->
+  <div id="modal-roteiro" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-md space-y-4">
+      <h3 class="text-lg font-bold text-white">Adicionar Roteiro ao Kanban</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Título / Ideia</label>
+          <input id="rot-titulo" type="text" placeholder="Ex: Kanban vs Scrum na prática" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Canal (Projeto)</label>
+          <select id="rot-canal" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="Pensando Agilidade">Pensando Agilidade</option>
+            <option value="Servir no Espírito">Servir no Espírito</option>
+            <option value="Aureola Kids TV">Aureola Kids TV</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Formato</label>
+            <select id="rot-formato" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="YouTube Longo">YouTube Longo</option>
+              <option value="Shorts / Reels">Shorts / Reels</option>
+              <option value="Carrossel">Carrossel</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Coluna Inicial</label>
+            <select id="rot-status" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="fecharModalRoteiro()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 text-sm cursor-pointer">Cancelar</button>
+        <button onclick="salvarRoteiro()" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400 text-sm cursor-pointer">Adicionar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Adicionar Produto Amazon -->
+  <div id="modal-amazon" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-md space-y-4">
+      <h3 class="text-lg font-bold text-white">Adicionar Link de Afiliado Amazon</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nome do produto</label>
+          <input id="amz-titulo" type="text" placeholder="Ex: Livro Scrum: A arte de fazer o dobro" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Canal</label>
+          <select id="amz-canal" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="Pensando Agilidade">Pensando Agilidade</option>
+            <option value="Servir no Espírito">Servir no Espírito</option>
+            <option value="Aureola Kids TV">Aureola Kids TV</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Link da Amazon (com sua tag de associado)</label>
+          <input id="amz-url" type="url" placeholder="https://amzn.to/..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="fecharModalProduto()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 text-sm cursor-pointer">Cancelar</button>
+        <button onclick="salvarProdutoAmazon()" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400 text-sm cursor-pointer">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 bg-emerald-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg z-50"></div>
+
+  <script>
+    // Cole aqui a Production URL do seu Webhook GET do n8n para sincronizar automaticamente com o Google Sheets:
+    const WEBHOOK_KANBAN_URL = 'COLE_AQUI_SUA_PRODUCTION_URL_DO_N8N';
+
+    const COLUNAS = [
+      { id: 'backlog', nome: 'Backlog / Ideias', sub: 'Agentes 02 & 03' },
+      { id: 'gate1', nome: 'GATE 1: Ângulo', sub: 'Aprovação Léo' },
+      { id: 'roteiro', nome: 'Em Roteiro', sub: 'Agente 04 (Claude)' },
+      { id: 'gate2', nome: 'GATE 2: Roteiro', sub: 'Aprovação Obrig.' },
+      { id: 'producao', nome: 'Produção / Edição', sub: 'Ag. 06, 07, 08, 13, 14' },
+      { id: 'gate34', nome: 'GATE 3 & 4: Final', sub: 'Visual, Som & JSON' },
+      { id: 'agendado', nome: 'Agendado / No Ar', sub: 'Agente 05 / n8n' }
+    ];
+
+    const AGENTES = [
+      { id: '01', nome: 'Diretor (Orquestrador)', ia: 'Gemini', gate: 'Geral', desc: 'Identifica projeto, objetivo, monta a esteira e gera handoffs.' },
+      { id: '02', nome: 'Estrategista', ia: 'ChatGPT', gate: 'GATE 1', desc: 'Equilibra funil Topo/Meio/Fundo e calendário orgânico.' },
+      { id: '03', nome: 'Espião (Tendências)', ia: 'Gemini', gate: 'GATE 1', desc: 'Inteligência competitiva, títulos CTR e ganchos 0–3s.' },
+      { id: '04', nome: 'Copywriter & Roteirista', ia: 'Claude', gate: 'GATE 2', desc: 'Roteiros completos, títulos, thumb e descrição SEO.' },
+      { id: '05', nome: 'Social Media & JSON', ia: 'ChatGPT', gate: 'GATE 4', desc: 'Adapta posts e gera JSON bruto para n8n/Make.' },
+      { id: '06', nome: 'Designer de Carrossel', ia: 'Claude', gate: 'GATE 3', desc: 'Estrutura slides de retenção fáceis de montar no Canva.' },
+      { id: '07', nome: 'Editor, Legendas & Cifras', ia: 'Gemini', gate: 'Pós-G2', desc: 'Mapas de corte, .SRT (32 chars/linha) e cifras.' },
+      { id: '08', nome: 'Motion Designer', ia: 'ChatGPT', gate: 'Pós-G2', desc: 'Intros, lower thirds, tipografia cinética e overlays.' },
+      { id: '09', nome: 'Designer de Página (UI/UX)', ia: 'Claude', gate: 'GATE 3', desc: 'Wireframes e landing pages HTML5 + Tailwind CSS.' },
+      { id: '10', nome: 'Gestor de Tráfego Pago', ia: 'ChatGPT', gate: 'GATE 4', desc: 'Meta, Google e YouTube Ads com plano de 7 dias.' },
+      { id: '11', nome: 'Comercial & Fechamento', ia: 'ChatGPT', gate: 'GATE 4', desc: 'Venda consultiva, DM LinkedIn/WhatsApp e objeções.' },
+      { id: '12', nome: 'O Cara da TI (n8n/MCP)', ia: 'Claude', gate: 'Técnico', desc: 'Automações n8n, webhooks, APIs e Annotare.' },
+      { id: '13', nome: 'Diretor de Animação', ia: 'Gemini', gate: 'GATE 3', desc: 'Ficha Visual e prompts em inglês para Veo/Kling/Flux.' },
+      { id: '14', nome: 'Diretor de Filmagem & Música', ia: 'ChatGPT', gate: 'GATE 3', desc: 'OBS Studio (16:9 → 9:16), áudio (-12 a -6 dB), violão, cifras, BPM e trilhas.' }
+    ];
+
+    const KANBAN_KEY = 'kanban_leo_cruz_v2';
+    const AMZ_KEY = 'amazon_associados_leo_cruz';
+    const NOTAS_KEY = 'annotare_notas_leo_cruz';
+    let filtroAtual = 'TODOS';
+    let chartStatusInst = null;
+    let chartCanalInst = null;
+
+    function mostrarToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function abrirAba(nome) {
+      ['kanban', 'canais', 'agentes', 'amazon'].forEach(a => {
+        document.getElementById('aba-' + a).classList.toggle('hidden', a !== nome);
+        document.getElementById('btn-' + a).classList.toggle('active', a === nome);
+      });
+      if (nome === 'kanban') renderizarKanban();
+    }
+
+    function corCanal(canal) {
+      if (canal === 'Pensando Agilidade') return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+      if (canal === 'Servir no Espírito') return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+    }
+
+    function corIA(ia) {
+      if (ia === 'Gemini') return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+      if (ia === 'Claude') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+    }
+
+    function carregarRoteiros() {
+      const salvo = localStorage.getItem(KANBAN_KEY);
+      if (salvo) return JSON.parse(salvo);
+      return [
+        { id: 1, titulo: 'Kanban vs Scrum na prática', canal: 'Pensando Agilidade', formato: 'YouTube Longo', status: 'gate2' },
+        { id: 2, titulo: 'FinOps e IA na Gestão Ágil', canal: 'Pensando Agilidade', formato: 'Carrossel', status: 'producao' },
+        { id: 3, titulo: 'Cifra + Batida: Louvor RCC', canal: 'Servir no Espírito', formato: 'YouTube Longo', status: 'roteiro' },
+        { id: 4, titulo: 'Dica rápida de violão no OBS', canal: 'Servir no Espírito', formato: 'Shorts / Reels', status: 'agendado' },
+        { id: 5, titulo: 'História de São Francisco', canal: 'Aureola Kids TV', formato: 'YouTube Longo', status: 'gate1' },
+        { id: 6, titulo: 'Oração da noite para crianças', canal: 'Aureola Kids TV', formato: 'Shorts / Reels', status: 'backlog' }
+      ];
+    }
+
+    function salvarRoteirosLS(lista) {
+      localStorage.setItem(KANBAN_KEY, JSON.stringify(lista));
+    }
+
+    async function sincronizarComSheets(manual = false) {
+      if (!WEBHOOK_KANBAN_URL.startsWith('http')) {
+        if (manual) mostrarToast('Configure a URL do Webhook do n8n no index.html.');
+        return;
+      }
+      try {
+        const resp = await fetch(WEBHOOK_KANBAN_URL);
+        const dados = await resp.json();
+        if (Array.isArray(dados) && dados.length > 0) {
+          const mapeados = dados.map((row, idx) => ({
+            id: row.id || (idx + 1),
+            titulo: row.titulo || row.tema || 'Sem título',
+            canal: row.projeto || row.canal || 'Pensando Agilidade',
+            formato: row.formato || 'YouTube Longo',
+            status: row.status || 'backlog'
+          }));
+          salvarRoteirosLS(mapeados);
+          renderizarKanban();
+          mostrarToast('Kanban sincronizado com Google Sheets!');
+        } else if (manual) {
+          mostrarToast('Planilha retornou vazia.');
+        }
+      } catch (err) {
+        console.warn('Usando cache local:', err);
+        if (manual) mostrarToast('Erro ao sincronizar — usando dados locais.');
+      }
+    }
+
+    function filtrarKanban(canal) {
+      filtroAtual = canal;
+      document.querySelectorAll('.fk-btn').forEach(b => {
+        b.className = 'fk-btn bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer';
+      });
+      const ativo = document.getElementById('fk-' + canal);
+      if (ativo) ativo.className = 'fk-btn bg-amber-500 text-slate-950 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer';
+      renderizarKanban();
+    }
+
+    function renderizarKanban() {
+      const todos = carregarRoteiros();
+      const visiveis = filtroAtual === 'TODOS' ? todos : todos.filter(r => r.canal === filtroAtual);
+
+      const emGate = visiveis.filter(r => ['gate1', 'gate2', 'gate34'].includes(r.status)).length;
+      const agendados = visiveis.filter(r => r.status === 'agendado').length;
+      document.getElementById('kpi-resumo').innerHTML = `
+        <span class="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg text-slate-300">Total: <strong class="text-white">${visiveis.length}</strong></span>
+        <span class="bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg text-amber-400">Nos Gates (Você): <strong>${emGate}</strong></span>
+        <span class="bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg text-emerald-400">Agendados: <strong>${agendados}</strong></span>
+      `;
+
+      const board = document.getElementById('kanban-board');
+      board.innerHTML = COLUNAS.map(col => {
+        const cards = visiveis.filter(r => r.status === col.id);
+        return `
+          <div class="kanban-col bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-2 min-h-[280px]"
+               ondragover="event.preventDefault(); this.classList.add('drag-over')"
+               ondragleave="this.classList.remove('drag-over')"
+               ondrop="soltarCard(event, '${col.id}'); this.classList.remove('drag-over')">
+            <div class="pb-2 border-b border-slate-800">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold text-white">${col.nome}</h4>
+                <span class="text-[11px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-md">${cards.length}</span>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-0.5">${col.sub}</p>
+            </div>
+            <div class="space-y-2 flex-1">
+              ${cards.map(c => `
+                <div class="kanban-card bg-slate-950 border border-slate-800 hover:border-amber-500/50 rounded-lg p-2.5 space-y-1.5"
+                     draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${c.id}')">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${corCanal(c.canal)}">${c.canal.split(' ')[0]}</span>
+                    <button onclick="removerRoteiro(${c.id})" class="text-[10px] text-slate-500 hover:text-red-400 cursor-pointer" title="Excluir">✕</button>
+                  </div>
+                  <p class="text-xs font-semibold text-slate-100 leading-snug">${c.titulo}</p>
+                  <p class="text-[10px] text-slate-400">${c.formato}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      atualizarGraficos(todos, visiveis);
+    }
+
+    function soltarCard(ev, novoStatus) {
+      ev.preventDefault();
+      const id = Number(ev.dataTransfer.getData('text/plain'));
+      const lista = carregarRoteiros();
+      const item = lista.find(r => r.id === id);
+      if (item && item.status !== novoStatus) {
+        item.status = novoStatus;
+        salvarRoteirosLS(lista);
+        renderizarKanban();
+        mostrarToast('Card movido!');
+      }
+    }
+
+    function atualizarGraficos(todos, visiveis) {
+      const ctxS = document.getElementById('chartStatus').getContext('2d');
+      const dataStatus = COLUNAS.map(c => visiveis.filter(r => r.status === c.id).length);
+      if (chartStatusInst) chartStatusInst.destroy();
+      chartStatusInst = new Chart(ctxS, {
+        type: 'bar',
+        data: {
+          labels: ['Backlog', 'Gate 1', 'Roteiro', 'Gate 2', 'Produção', 'G3/G4', 'No Ar'],
+          datasets: [{ label: 'Roteiros', data: dataStatus, backgroundColor: ['#475569','#f59e0b','#3b82f6','#f59e0b','#8b5cf6','#f59e0b','#10b981'], borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94a3b8' }, grid: { color: '#1e293b' } }, x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } } } }
+      });
+
+      const ctxC = document.getElementById('chartCanal').getContext('2d');
+      const canais = ['Pensando Agilidade', 'Servir no Espírito', 'Aureola Kids TV'];
+      const dataCanal = canais.map(c => todos.filter(r => r.canal === c).length);
+      if (chartCanalInst) chartCanalInst.destroy();
+      chartCanalInst = new Chart(ctxC, {
+        type: 'doughnut',
+        data: {
+          labels: canais,
+          datasets: [{ data: dataCanal, backgroundColor: ['#3b82f6', '#a855f7', '#10b981'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } } } }
+      });
+    }
+
+    function abrirModalRoteiro() {
+      document.getElementById('rot-status').innerHTML = COLUNAS.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+      document.getElementById('modal-roteiro').classList.remove('hidden');
+    }
+    function fecharModalRoteiro() { document.getElementById('modal-roteiro').classList.add('hidden'); }
+    function salvarRoteiro() {
+      const titulo = document.getElementById('rot-titulo').value.trim();
+      const canal = document.getElementById('rot-canal').value;
+      const formato = document.getElementById('rot-formato').value;
+      const status = document.getElementById('rot-status').value;
+      if (!titulo) return mostrarToast('Informe o título.');
+      const lista = carregarRoteiros();
+      lista.push({ id: Date.now(), titulo, canal, formato, status });
+      salvarRoteirosLS(lista);
+      document.getElementById('rot-titulo').value = '';
+      fecharModalRoteiro();
+      renderizarKanban();
+      mostrarToast('Roteiro adicionado ao Kanban!');
+    }
+    function removerRoteiro(id) {
+      salvarRoteirosLS(carregarRoteiros().filter(r => r.id !== id));
+      renderizarKanban();
+      mostrarToast('Roteiro removido.');
+    }
+
+    function filtrarAgentes(filtro) {
+      const lista = filtro === 'TODOS' ? AGENTES : AGENTES.filter(a => a.ia === filtro);
+      document.getElementById('grid-agentes').innerHTML = lista.map(a => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono text-slate-400">AGENTE ${a.id}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ${corIA(a.ia)}">${a.ia}</span>
+            </div>
+            <h3 class="text-white font-bold">${a.nome}</h3>
+            <p class="text-xs text-slate-400 mt-1">${a.desc}</p>
+          </div>
+          <div class="text-xs text-slate-500 pt-2 border-t border-slate-800">
+            Gate: <strong class="text-slate-300">${a.gate}</strong>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function carregarProdutos() {
+      const salvo = localStorage.getItem(AMZ_KEY);
+      return salvo ? JSON.parse(salvo) : [
+        { titulo: 'Scrum: A arte de fazer o dobro do trabalho', canal: 'Pensando Agilidade', url: 'https://www.amazon.com.br/' },
+        { titulo: 'Encordoamento Violão Aço (Referência)', canal: 'Servir no Espírito', url: 'https://www.amazon.com.br/' },
+        { titulo: 'Bíblia Infantil Ilustrada Católica', canal: 'Aureola Kids TV', url: 'https://www.amazon.com.br/' }
+      ];
+    }
+    function renderizarProdutos() {
+      const produtos = carregarProdutos();
+      document.getElementById('lista-amazon').innerHTML = produtos.map((p, idx) => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div>
+            <span class="text-xs px-2 py-0.5 rounded border ${corCanal(p.canal)} font-medium">${p.canal}</span>
+            <h4 class="text-white font-semibold mt-2">${p.titulo}</h4>
+            <p class="text-xs text-slate-400 truncate mt-1">${p.url}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="copiarLink('${p.url.replace(/'/g, "\'")}')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold py-2 rounded-lg cursor-pointer">Copiar Link</button>
+            <button onclick="removerProduto(${idx})" class="bg-red-900/50 hover:bg-red-800 text-red-200 text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function copiarLink(url) { navigator.clipboard.writeText(url); mostrarToast('Link copiado!'); }
+    function abrirModalProduto() { document.getElementById('modal-amazon').classList.remove('hidden'); }
+    function fecharModalProduto() { document.getElementById('modal-amazon').classList.add('hidden'); }
+    function salvarProdutoAmazon() {
+      const titulo = document.getElementById('amz-titulo').value.trim();
+      const canal = document.getElementById('amz-canal').value;
+      const url = document.getElementById('amz-url').value.trim();
+      if (!titulo || !url) return mostrarToast('Preencha nome e link.');
+      const produtos = carregarProdutos();
+      produtos.push({ titulo, canal, url });
+      localStorage.setItem(AMZ_KEY, JSON.stringify(produtos));
+      document.getElementById('amz-titulo').value = '';
+      document.getElementById('amz-url').value = '';
+      fecharModalProduto();
+      renderizarProdutos();
+      mostrarToast('Produto adicionado à vitrine!');
+    }
+    function removerProduto(idx) {
+      const produtos = carregarProdutos();
+      produtos.splice(idx, 1);
+      localStorage.setItem(AMZ_KEY, JSON.stringify(produtos));
+      renderizarProdutos();
+      mostrarToast('Produto removido.');
+    }
+    function salvarNotas() { localStorage.setItem(NOTAS_KEY, document.getElementById('annotare-notas').value); }
+    function exportarJSONCompleto() {
+      const payload = {
+        pmo_master: 'leonardomcruz@pensandoagilidade.com.br',
+        atualizado_em: new Date().toISOString(),
+        notas_annotare: localStorage.getItem(NOTAS_KEY) || '',
+        kanban_roteiros: carregarRoteiros(),
+        agentes: AGENTES,
+        amazon_associados: carregarProdutos()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'central-leo-cruz-dados.json';
+      a.click();
+      mostrarToast('JSON exportado para uso nas IAs/n8n!');
+    }
+
+    // Init
+    document.getElementById('annotare-notas').value = localStorage.getItem(NOTAS_KEY) || '';
+    renderizarKanban();
+    filtrarAgentes('TODOS');
+    renderizarProdutos();
+    sincronizarComSheets(false);
+  </script>
+</body>
+</html>
